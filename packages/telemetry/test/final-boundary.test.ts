@@ -142,6 +142,7 @@ const VALID_SERVER_EVENT_FIXTURES = {
     count: 3,
   },
   'agent_access.oauth_error': { phase: 'token', errorCode: 'invalid_client_metadata' },
+  'agent_access.refresh_duplicate': { outcome: 'graced', lagBucket: 'lt_5s' },
   'agent_access.sweep_run': {
     outcome: 'completed',
     deleted: 4,

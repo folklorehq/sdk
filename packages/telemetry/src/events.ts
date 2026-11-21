@@ -107,6 +107,7 @@ export const TelemetryEvent = {
   AgentAccessConnectionsRevoked: 'agent_access.connections_revoked',
   AgentAccessOAuthError: 'agent_access.oauth_error',
   AgentAccessSweepRun: 'agent_access.sweep_run',
+  AgentAccessRefreshDuplicate: 'agent_access.refresh_duplicate',
   FirstpartyConnectorDraftSaved: 'firstparty_connector.draft_saved',
   FirstpartyConnectorPublished: 'firstparty_connector.published',
   FirstpartyConnectorUnpublished: 'firstparty_connector.unpublished',
@@ -185,6 +186,7 @@ export const AGENT_ACCESS_TELEMETRY_REVOCATIONS = [
   'grant_ended',
   'account_security',
 ] as const;
+export const AGENT_ACCESS_TELEMETRY_REFRESH_LAGS = ['lt_5s', '5s_30s', '30s_5m', 'gt_5m'] as const;
 export const AGENT_ACCESS_TELEMETRY_OAUTH_ERRORS = [
   'invalid_request',
   'invalid_client',
@@ -484,6 +486,10 @@ type OpsEvents = {
     orgId: string;
     agent: AgentAccessAgent;
     grantType: 'authorization_code' | 'refresh_token';
+  };
+  'agent_access.refresh_duplicate': {
+    outcome: 'graced' | 'revoked';
+    lagBucket: (typeof AGENT_ACCESS_TELEMETRY_REFRESH_LAGS)[number];
   };
   'agent_access.sweep_run': {
     outcome: 'completed' | 'failed';

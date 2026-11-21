@@ -12,6 +12,7 @@ import {
   AGENT_ACCESS_TELEMETRY_CONFIG_CODES,
   AGENT_ACCESS_TELEMETRY_MODES,
   AGENT_ACCESS_TELEMETRY_OAUTH_ERRORS,
+  AGENT_ACCESS_TELEMETRY_REFRESH_LAGS,
   AGENT_ACCESS_TELEMETRY_REFUSALS,
   AGENT_ACCESS_TELEMETRY_REVOCATIONS,
   AGENT_ACCESS_TELEMETRY_SENSITIVITIES,
@@ -336,6 +337,10 @@ const SERVER_TELEMETRY_PROPERTY_VALIDATORS = {
   'agent_access.oauth_error': propertyContract({
     phase: literal('authorization', 'token', 'revocation', 'server'),
     errorCode: literal(...AGENT_ACCESS_TELEMETRY_OAUTH_ERRORS),
+  }),
+  'agent_access.refresh_duplicate': propertyContract({
+    outcome: literal('graced', 'revoked'),
+    lagBucket: literal(...AGENT_ACCESS_TELEMETRY_REFRESH_LAGS),
   }),
   'agent_access.sweep_run': propertyContract({
     outcome: literal('completed', 'failed'),
