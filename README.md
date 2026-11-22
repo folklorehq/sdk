@@ -25,8 +25,6 @@ pnpm test
 | `packages/recovery` | Browser-safe recovery keygen (BIP39 → X25519) |
 | `packages/eslint-plugin` | ESLint rules including `no-content-in-sinks` |
 | `packages/leak-guard` | Content-leak testing harness (sentinels, deep scan, recording sinks) |
-| `examples/custom-connector` | Third-party connector walkthrough |
-| `examples/ecies-vectors.json` | Known-answer vector for the ingest ECIES scheme |
 
 See [docs/connectors-authoring.md](docs/connectors-authoring.md) for how to add a source.
 

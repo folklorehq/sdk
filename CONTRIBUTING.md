@@ -24,7 +24,7 @@ See [docs/connectors-authoring.md](docs/connectors-authoring.md) for building a 
 
 - Connector SDK improvements and reference connectors
 - Bug fixes in published packages
-- Documentation, examples, and tests
+- Documentation and tests
 
 Please do not submit credentials, AWS account identifiers, internal hostnames, or hosted-service
 infrastructure configs.

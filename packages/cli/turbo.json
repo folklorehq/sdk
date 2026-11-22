@@ -4,15 +4,11 @@
   "tasks": {
     "test": {
       "dependsOn": ["^build"],
-      "inputs": [
-        "$TURBO_DEFAULT$",
-        "../../examples/corpus.json",
-        "../../examples/custom-connector/**"
-      ]
+      "inputs": ["$TURBO_DEFAULT$"]
     },
     "test:integration": {
       "dependsOn": ["^build"],
-      "inputs": ["$TURBO_DEFAULT$", "../../examples/corpus.json"]
+      "inputs": ["$TURBO_DEFAULT$"]
     }
   }
 }

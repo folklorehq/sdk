@@ -55,8 +55,6 @@ pnpm --filter @folklore/cli exec folklore connector test \
   --fixture path/to/fixture.json
 ```
 
-For a third-party connector, see `examples/custom-connector/`.
-
 ## Built-in reference sources
 
 GitHub, Slack, Linear, Jira, Notion, Intercom, and meeting upload ship in this repository.
@@ -66,6 +64,5 @@ A connector that reads pages from a workspace the product also exports wiki page
 
 ## Running locally
 
-Use the Docker stack in `deploy/docker/` for Postgres and Redis while developing a connector.
 Wire your host application to call `normalizeWebhook` or `pull` and persist the emitted records
 however your deployment stores them.
