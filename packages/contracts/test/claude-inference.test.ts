@@ -4,7 +4,6 @@ import {
   CLAUDE_DEFERRAL_REASONS,
   CLAUDE_INFERENCE_PURPOSES,
   CLAUDE_ROUTE_MODEL_IDS,
-  SHADOW_FACT_IDS_MAX,
   claudeArmSchema,
   claudeEffortSchema,
   claudeInferencePurposeSchema,
@@ -17,7 +16,6 @@ import {
   synthesisRequestSchema,
   tokenUsageSchema,
   wikiPageStateEnvelopeSchema,
-  wikiShadowArticleSchema,
   wikiSynthesisDeferredSchema,
   wikiSynthesisResultSchema,
 } from '../src/enclave.js';
@@ -54,21 +52,6 @@ const scores = {
   revisionRateBp: 0,
   reviewFlagRateBp: 0,
 };
-
-function okShadow(overrides: Record<string, unknown> = {}) {
-  return {
-    arm: 'R',
-    audienceId: null,
-    factCount: 3,
-    sensitivityFloor: 'team_scoped',
-    factIds: [FACT_A, FACT_B],
-    outcome: 'ok',
-    variant: envelope('wiki-shadow'),
-    production: envelope('wiki-shadow'),
-    scores: { variant: { ...scores, arm: 'R' }, production: scores },
-    ...overrides,
-  };
-}
 
 const usage = {
   model: 'claude-sonnet-5-5',
@@ -261,7 +244,7 @@ describe('page states on a synthesis result', () => {
     ).toBe(false);
   });
 
-  it('refuses a plaintext key on pageStates, and drops shadowArticles that carry one', () => {
+  it('refuses a plaintext key on pageStates', () => {
     const state = { audienceId: null, envelope: envelope('wiki-page-state') };
     for (const key of ['text', 'facts', 'body', 'bodyDigest']) {
       expect(
@@ -271,18 +254,11 @@ describe('page states on a synthesis result', () => {
         }).success,
         `pageStates ${key}`,
       ).toBe(false);
-      const dropped = wikiSynthesisResultSchema.safeParse({
-        ...resultBase,
-        shadowArticles: [okShadow({ [key]: 'x' })],
-      });
-      expect(dropped.success, `shadowArticles ${key}`).toBe(true);
-      expect(dropped.data?.shadowArticles, `shadowArticles ${key}`).toBeUndefined();
     }
     expect(
       wikiSynthesisResultSchema.safeParse({
         ...resultBase,
         pageStates: [state],
-        shadowArticles: [okShadow()],
         qualityScores: [scores],
         untaggedCalls: 2,
       }).success,
@@ -315,98 +291,28 @@ describe('page states on a synthesis result', () => {
     expect(unreadable.data?.qualityScores).toBeUndefined();
   });
 
-  it('keeps the production page when a shadow extra is unreadable, and keeps a readable one', () => {
+  it('keeps the production page when the quality scores are unreadable, and keeps readable ones', () => {
     const unreadable = wikiSynthesisResultSchema.safeParse({
       ...resultBase,
       qualityScores: [{ arm: 'Z' }],
-      shadowArticles: 'not an array',
       pageStates: [{ audienceId: null, envelope: envelope('wiki-page-state') }],
     });
     expect(unreadable.success).toBe(true);
     expect(unreadable.data?.qualityScores).toBeUndefined();
-    expect(unreadable.data?.shadowArticles).toBeUndefined();
     expect(unreadable.data?.pageStates).toHaveLength(1);
 
     const readable = wikiSynthesisResultSchema.parse({
       ...resultBase,
       qualityScores: [scores],
-      shadowArticles: [okShadow()],
     });
     expect(readable.qualityScores).toEqual([scores]);
-    expect(readable.shadowArticles).toHaveLength(1);
   });
 
   it('parses a result without the new fields and sets no new keys', () => {
     const parsed = wikiSynthesisResultSchema.parse(resultBase);
-    for (const key of ['pageStates', 'shadowArticles', 'qualityScores', 'untaggedCalls']) {
+    for (const key of ['pageStates', 'qualityScores', 'untaggedCalls']) {
       expect(key in parsed).toBe(false);
     }
-  });
-});
-
-describe('shadow articles', () => {
-  it('refuses an article without sensitivityFloor or factIds, and one with too many fact ids', () => {
-    const { sensitivityFloor: _floor, ...noFloor } = okShadow();
-    const { factIds: _ids, ...noIds } = okShadow();
-    expect(wikiShadowArticleSchema.safeParse(noFloor).success).toBe(false);
-    expect(wikiShadowArticleSchema.safeParse(noIds).success).toBe(false);
-    const atCap = Array.from({ length: SHADOW_FACT_IDS_MAX }, (_v, i) => factIdAt(i));
-    expect(wikiShadowArticleSchema.safeParse(okShadow({ factIds: atCap })).success).toBe(true);
-    expect(SHADOW_FACT_IDS_MAX).toBe(400);
-    expect(
-      wikiShadowArticleSchema.safeParse(
-        okShadow({ factIds: [...atCap, factIdAt(SHADOW_FACT_IDS_MAX)] }),
-      ).success,
-    ).toBe(false);
-  });
-
-  it('refuses a non-UUID fact id or audience id, so a malformed arm cannot reach the database', () => {
-    expect(wikiShadowArticleSchema.safeParse(okShadow({ factIds: ['not-a-uuid'] })).success).toBe(
-      false,
-    );
-    expect(wikiShadowArticleSchema.safeParse(okShadow({ audienceId: 'not-a-uuid' })).success).toBe(
-      false,
-    );
-    expect(wikiShadowArticleSchema.safeParse(okShadow({ audienceId: AUDIENCE_ID })).success).toBe(
-      true,
-    );
-  });
-
-  it('refuses a non-UUID audience on the quality scores of an arm', () => {
-    const arm = { ...scores, arm: 'R' };
-    expect(claudeQualityScoresSchema.safeParse({ ...arm, audienceId: 'not-a-uuid' }).success).toBe(
-      false,
-    );
-    expect(claudeQualityScoresSchema.safeParse({ ...arm, audienceId: AUDIENCE_ID }).success).toBe(
-      true,
-    );
-  });
-
-  it('parses a failed arm with no envelopes, and refuses one that carries any', () => {
-    const failed = {
-      arm: 'B',
-      audienceId: null,
-      factCount: 3,
-      sensitivityFloor: 'team_scoped',
-      factIds: [FACT_A],
-      outcome: 'failed',
-    };
-    expect(wikiShadowArticleSchema.safeParse(failed).success).toBe(true);
-    expect(
-      wikiShadowArticleSchema.safeParse({ ...failed, variant: envelope('wiki-shadow') }).success,
-    ).toBe(false);
-    expect(
-      wikiShadowArticleSchema.safeParse({ ...failed, scores: okShadow().scores }).success,
-    ).toBe(false);
-  });
-
-  it('refuses an ok arm missing production, a variant for another purpose, and arm D', () => {
-    const { production: _production, ...noProduction } = okShadow();
-    expect(wikiShadowArticleSchema.safeParse(noProduction).success).toBe(false);
-    expect(
-      wikiShadowArticleSchema.safeParse(okShadow({ variant: envelope('wiki-block') })).success,
-    ).toBe(false);
-    expect(wikiShadowArticleSchema.safeParse(okShadow({ arm: 'D' })).success).toBe(false);
   });
 });
 
@@ -461,7 +367,7 @@ describe('wikiSynthesisDeferredSchema', () => {
   });
 });
 
-describe('synthesisRequestSchema previous page states and shadow arms', () => {
+describe('synthesisRequestSchema previous page states', () => {
   const request = {
     type: 'wiki_synthesis',
     requestId: 'req-1',
@@ -478,41 +384,23 @@ describe('synthesisRequestSchema previous page states and shadow arms', () => {
   };
   const state = { audienceId: null, envelope: envelope('wiki-page-state') };
 
-  it('accepts both fields optionally and sets no default key', () => {
+  it('accepts the field optionally and sets no default key', () => {
     const bare = synthesisRequestSchema.parse(request);
     expect('previousPageStates' in bare).toBe(false);
-    expect('shadowArms' in bare).toBe(false);
     const full = synthesisRequestSchema.parse({
       ...request,
       previousPageStates: [state],
-      shadowArms: ['R', 'B'],
     });
-    expect(full.shadowArms).toEqual(['R', 'B']);
+    expect(full.previousPageStates).toEqual([state]);
   });
 
-  it('caps states at 8 and arms at 2, and refuses the production arm', () => {
+  it('caps states at 8', () => {
     expect(
       synthesisRequestSchema.safeParse({
         ...request,
         previousPageStates: Array.from({ length: 9 }, () => state),
       }).success,
     ).toBe(false);
-    expect(
-      synthesisRequestSchema.safeParse({ ...request, shadowArms: ['R', 'B', 'R'] }).success,
-    ).toBe(false);
-    expect(synthesisRequestSchema.safeParse({ ...request, shadowArms: ['D'] }).success).toBe(false);
-  });
-
-  it('refuses a repeated shadow arm and accepts each distinct pair', () => {
-    expect(synthesisRequestSchema.safeParse({ ...request, shadowArms: ['R', 'R'] }).success).toBe(
-      false,
-    );
-    expect(synthesisRequestSchema.safeParse({ ...request, shadowArms: ['B', 'B'] }).success).toBe(
-      false,
-    );
-    expect(synthesisRequestSchema.safeParse({ ...request, shadowArms: ['R', 'B'] }).success).toBe(
-      true,
-    );
   });
 
   it('carries collectOnly only as true, and adds no key when it is absent', () => {

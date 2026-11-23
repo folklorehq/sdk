@@ -7,13 +7,11 @@ import { DECISION_SITES, decisionSiteSchema } from './decision-sites.js';
 import { factMetricSchema } from './metrics.js';
 import { sealedContentEnvelopeV1Schema } from './sealed-content.js';
 import { sensitivityLevelSchema, type SensitivityLevel } from './sensitivity.js';
-import { shadowArmSchema } from './shadow-review.js';
 import { richBlockKindSchema } from './wiki.js';
 import { inferenceModelRoleSchema } from './inference-trust.js';
-import { SHADOW_FACT_IDS_MAX, claudeQualityScoresSchema } from './claude-inference.js';
+import { claudeQualityScoresSchema } from './claude-inference.js';
 import {
   INFERENCE_DEFERRAL_REASONS,
-  inferenceArmSchema,
   inferencePurposeSchema,
   inferenceUsageOutcomeSchema,
 } from './inference-routing.js';
@@ -512,35 +510,6 @@ export const wikiPageStateEnvelopeSchema = z
   .refine((state) => state.envelope.purpose === 'wiki-page-state');
 export type WikiPageStateEnvelope = z.infer<typeof wikiPageStateEnvelopeSchema>;
 
-const wikiShadowEnvelopeSchema = sealedContentEnvelopeV1Schema.refine(
-  (envelope) => envelope.purpose === 'wiki-shadow',
-);
-
-const wikiShadowCommonFields = {
-  arm: shadowArmSchema,
-  audienceId: z.string().uuid().nullable(),
-  factCount: z.number().int().nonnegative(),
-  sensitivityFloor: sensitivityLevelSchema,
-  factIds: z.array(z.string().uuid()).max(SHADOW_FACT_IDS_MAX),
-};
-
-// A failed arm is still an attempt, so it is a row with no envelopes and no scores.
-export const wikiShadowArticleSchema = z.discriminatedUnion('outcome', [
-  z
-    .object({
-      ...wikiShadowCommonFields,
-      outcome: z.literal('ok'),
-      variant: wikiShadowEnvelopeSchema,
-      production: wikiShadowEnvelopeSchema,
-      scores: z
-        .object({ variant: claudeQualityScoresSchema, production: claudeQualityScoresSchema })
-        .strict(),
-    })
-    .strict(),
-  z.object({ ...wikiShadowCommonFields, outcome: z.literal('failed') }).strict(),
-]);
-export type WikiShadowArticle = z.infer<typeof wikiShadowArticleSchema>;
-
 export const PREVIOUS_PAGE_STATES_MAX = 8;
 
 export const wikiSynthesisResultSchema = z
@@ -563,8 +532,6 @@ export const wikiSynthesisResultSchema = z
       .array(z.string().uuid().nullable())
       .max(PREVIOUS_PAGE_STATES_MAX)
       .optional(),
-    // A shadow extra the worker cannot read costs the extra, never the production page.
-    shadowArticles: z.array(wikiShadowArticleSchema).optional().catch(undefined),
     qualityScores: z.array(claudeQualityScoresSchema).optional().catch(undefined),
     untaggedCalls: z.number().int().nonnegative().optional(),
     refusedBatchResults: z.number().int().positive().optional(),
@@ -910,8 +877,6 @@ export const synthesisAudienceSchema = z.object({
 });
 export type SynthesisAudience = z.infer<typeof synthesisAudienceSchema>;
 
-export const SHADOW_ARMS_MAX = 2;
-
 export const WIKI_SYNTHESIS_GENERATIONS = ['article', 'sectioned'] as const;
 export const wikiSynthesisGenerationSchema = z.enum(WIKI_SYNTHESIS_GENERATIONS);
 export type WikiSynthesisGeneration = z.infer<typeof wikiSynthesisGenerationSchema>;
@@ -946,11 +911,6 @@ export const synthesisRequestSchema = z.object({
   generation: wikiSynthesisGenerationSchema.optional(),
   deliveryMode: z.enum(WIKI_DELIVERY_MODES).optional(),
   previousPageStates: z.array(wikiPageStateEnvelopeSchema).max(PREVIOUS_PAGE_STATES_MAX).optional(),
-  shadowArms: z
-    .array(inferenceArmSchema.exclude(['D']))
-    .max(SHADOW_ARMS_MAX)
-    .refine((arms) => new Set(arms).size === arms.length)
-    .optional(),
   // Set on a brake-exempt batch collection: the enclave collects or defers batch_pending, never runs synchronously or submits, so the claim spends nothing.
   collectOnly: z.literal(true).optional(),
   // Set with collectOnly on an obsoleted batch row that must not run: the enclave cancels and erases the row's batch and never runs the page work.

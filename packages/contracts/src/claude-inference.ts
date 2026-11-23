@@ -38,9 +38,6 @@ export const CLAUDE_DEFERRAL_REASONS = INFERENCE_DEFERRAL_REASONS;
 /** Temporary alias of InferenceDeferralReason. */
 export type ClaudeDeferralReason = InferenceDeferralReason;
 
-// visible facts are a subset of the candidate cap, so every visible id fits
-export const SHADOW_FACT_IDS_MAX = 400;
-
 const MAX_BASIS_POINTS = 10_000;
 const basisPointsSchema = z.number().int().min(0).max(MAX_BASIS_POINTS);
 

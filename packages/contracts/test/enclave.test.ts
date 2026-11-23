@@ -67,7 +67,6 @@ import {
   type InferenceTimeline,
   type TokenUsage,
   type WikiPageStateEnvelope,
-  type WikiShadowArticle,
   type WikiSynthesisResult,
 } from '../src/enclave.js';
 import type { ClaudeQualityScores } from '../src/claude-inference.js';
@@ -1950,7 +1949,6 @@ type EnclaveSynthesisRequest = {
   deliveryMode?: 'batch' | 'sync';
   // Mirrors the enclave's SynthesisConsumer request shape.
   previousPageStates?: WikiPageStateEnvelope[];
-  shadowArms?: ('R' | 'B')[];
   // SB-8b adds collectOnly to the enclave's SynthesisConsumer request interface.
   collectOnly?: true;
   discardBatch?: true;
@@ -2002,7 +2000,6 @@ type EnclaveWikiSynthesisResult = {
   // Mirrors the enclave's SynthesisConsumer result shape.
   pageStates?: WikiPageStateEnvelope[];
   deferredAudienceIds?: (string | null)[];
-  shadowArticles?: WikiShadowArticle[];
   qualityScores?: ClaudeQualityScores[];
   untaggedCalls?: number;
   refusedBatchResults?: number;

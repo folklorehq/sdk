@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
 import { z } from 'zod';
-import { audienceLensIdSchema } from './me.js';
 
 export const ANSWER_DEFAULT_LIMIT = 8;
 export const ANSWER_MAX_LIMIT = 20;
@@ -28,20 +27,6 @@ export const searchResponseSchema = z.object({
 });
 export type SearchResponse = z.infer<typeof searchResponseSchema>;
 
-export const answerRequestSchema = z
-  .object({
-    q: z.string().trim().min(1).max(ASK_QUESTION_MAX_CHARS),
-    limit: z.coerce
-      .number()
-      .int()
-      .min(1)
-      .default(ANSWER_DEFAULT_LIMIT)
-      .transform((value) => Math.min(value, ANSWER_MAX_LIMIT)),
-    audience: audienceLensIdSchema.optional(),
-  })
-  .strict();
-export type AnswerRequest = z.infer<typeof answerRequestSchema>;
-
 /** Why an answer abstained: no fact matched, the lens held none, the answer cited none, or the workspace's question capacity was spent so only sources were returned. */
 export const abstainReasonSchema = z.enum([
   'no_context',
@@ -50,19 +35,3 @@ export const abstainReasonSchema = z.enum([
   'capacity',
 ]);
 export type AbstainReason = z.infer<typeof abstainReasonSchema>;
-
-const answerBaseSchema = z.object({
-  query: z.string(),
-  answer: z.string(),
-  citations: z.array(searchResultSchema),
-});
-
-/** A grounded answer over enclave data: synthesized text plus the facts it was drawn from as citations. Discriminated on `grounded` so "grounded with an abstain reason" is unrepresentable — `abstainReason` says which of the two abstain paths ran. */
-export const answerResponseSchema = z.discriminatedUnion('grounded', [
-  answerBaseSchema.extend({ grounded: z.literal(true) }),
-  answerBaseSchema.extend({
-    grounded: z.literal(false),
-    abstainReason: abstainReasonSchema.optional(),
-  }),
-]);
-export type AnswerResponse = z.infer<typeof answerResponseSchema>;

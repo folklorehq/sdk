@@ -1,11 +1,4 @@
 // SPDX-License-Identifier: Apache-2.0
-export interface SlackUser {
-  id: string;
-  name: string;
-  real_name?: string;
-  email?: string;
-}
-
 export interface SlackReaction {
   name: string;
   count: number;

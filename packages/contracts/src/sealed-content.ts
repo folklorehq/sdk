@@ -25,7 +25,6 @@ export const sealedContentEnvelopeV1Schema = z
       'wiki-publication',
       'wiki-edit',
       'wiki-page-state',
-      'wiki-shadow',
       'hnsw',
       'cache',
     ]),

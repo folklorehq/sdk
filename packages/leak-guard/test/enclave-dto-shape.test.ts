@@ -82,16 +82,6 @@ const FROZEN: Record<string, string[]> = {
     'pageStates[].envelope.orgId',
     'qualityScores[].audienceId',
     'requestId',
-    'shadowArticles[].audienceId',
-    'shadowArticles[].factIds[]',
-    'shadowArticles[].production.ciphertext',
-    'shadowArticles[].production.objectId',
-    'shadowArticles[].production.orgId',
-    'shadowArticles[].scores.production.audienceId',
-    'shadowArticles[].scores.variant.audienceId',
-    'shadowArticles[].variant.ciphertext',
-    'shadowArticles[].variant.objectId',
-    'shadowArticles[].variant.orgId',
     'themeId',
     'timeline.spans[].errorCode',
     'timeline.spans[].model',
@@ -220,8 +210,6 @@ const ACCEPTED_CONTENT_FIELDS = [
   'blocks[].body.ciphertext',
   'pageStates[].envelope.ciphertext',
   'previousPageStates[].envelope.ciphertext',
-  'shadowArticles[].production.ciphertext',
-  'shadowArticles[].variant.ciphertext',
 ];
 
 describe('enclave→worker DTO shapes are content-free by construction', () => {
