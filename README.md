@@ -21,7 +21,7 @@ pnpm test
 | `packages/contracts` | Zod wire DTOs |
 | `packages/connectors` | Connector SDK + reference sources (GitHub, Slack, Linear, Jira, Notion, Intercom, meeting) |
 | `packages/inference` | Inference backend port + verified-model allowlist helpers |
-| `packages/cli` | `folklore` CLI (`init`, `connector test`, `verify-attestation`) |
+| `packages/cli` | `folklore` CLI (`connector test`, `verify-attestation`) |
 | `packages/recovery` | Browser-safe recovery keygen (BIP39 → X25519) |
 | `packages/eslint-plugin` | ESLint rules including `no-content-in-sinks` |
 | `packages/leak-guard` | Content-leak testing harness (sentinels, deep scan, recording sinks) |

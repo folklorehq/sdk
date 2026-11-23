@@ -2,25 +2,11 @@
 // SPDX-License-Identifier: Apache-2.0
 import { Command } from 'commander';
 import { runConnectorTest } from './commands/connector-test.js';
-import { initProject } from './commands/init.js';
 import { runVerifyAttestation } from './commands/verify-attestation.js';
 
 const program = new Command();
 
 program.name('folklore').description('Folklore connector SDK CLI');
-
-program
-  .command('init')
-  .description('Scaffold a local .folklore/config.json for connector development')
-  .option('--dir <name>', 'config directory name', '.folklore')
-  .action((options: { dir: string }) => {
-    const { configPath, created } = initProject(process.cwd(), options.dir);
-    if (created) {
-      process.stdout.write(`Created ${configPath}\n`);
-    } else {
-      process.stdout.write(`Config already exists at ${configPath}\n`);
-    }
-  });
 
 program
   .command('verify-attestation')
