@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto';
 import { isDeepStrictEqual } from 'node:util';
 
 import {
+  aciSessionClaim,
   aciSessionSchema,
   aciDstackRawEvidenceV1Schema,
   inferenceTrustPolicyV2Schema,
@@ -778,7 +779,7 @@ class AciSessionVerifierCore {
 
   private claimsAccepted(session: AciSession): boolean {
     return this.policy.requiredSessionClaims.every((claimName) => {
-      const claim = session.claims[claimName];
+      const claim = aciSessionClaim(session.claims, claimName);
       if (claim === null || typeof claim !== 'object' || Array.isArray(claim)) return false;
       const status = (claim as Record<string, unknown>).status;
       const source = (claim as Record<string, unknown>).source;

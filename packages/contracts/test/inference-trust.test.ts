@@ -5,6 +5,7 @@ import {
   aciDstackRawEvidenceV1Schema,
   aciEvidenceFreeSessionSchema,
   aciReceiptSchema,
+  aciSessionClaim,
   aciSessionSchema,
   aciWorkloadReportSchema,
   ACTIVE_INFERENCE_TRUST_POLICY_V2_CANONICAL_DOMAIN,
@@ -538,6 +539,16 @@ describe('inferenceReceiptV1Schema', () => {
 });
 
 describe('inferenceTrustPolicyV2Schema', () => {
+  it('accepts the accelerator claim under its new and its old name', () => {
+    for (const name of ['no_unattested_accelerators', 'gpu_attested']) {
+      const policy = inferenceTrustPolicyV2Schema.parse({
+        ...ACI_POLICY_FIXTURE,
+        requiredSessionClaims: [name, 'tee_attested'],
+      });
+      expect(policy.requiredSessionClaims).toEqual([name, 'tee_attested']);
+    }
+  });
+
   it('keeps raw evidence carriers out of legacy bounded JSON claims', () => {
     const rawEvidence = {
       version: 1,
@@ -1304,6 +1315,28 @@ describe('aciSessionSchema', () => {
     expect(parsed.claims).toMatchObject({ unknown_claim: { status: 'unknown' } });
   });
 
+  it('types the accelerator claim under its new name', () => {
+    const asserted = {
+      status: 'asserted',
+      source: 'verifier_derived',
+      reason: 'every attached GPU attested',
+    };
+    const parsed = aciSessionSchema.parse({
+      ...ACI_SESSION_FIXTURE,
+      claims: { ...ACI_SESSION_FIXTURE.claims, no_unattested_accelerators: asserted },
+    });
+    expect(parsed.claims.no_unattested_accelerators).toEqual(asserted);
+    expect(
+      aciSessionSchema.safeParse({
+        ...ACI_SESSION_FIXTURE,
+        claims: {
+          ...ACI_SESSION_FIXTURE.claims,
+          no_unattested_accelerators: { status: 'asserted' },
+        },
+      }).success,
+    ).toBe(false);
+  });
+
   it('requires valid expiry and channel bindings while accepting bounded evidence extensions', () => {
     expect(() =>
       aciSessionSchema.parse({
@@ -1336,6 +1369,30 @@ describe('aciSessionSchema', () => {
       }).evidence,
     ).toMatchObject({ unexpected: true });
     expect(() => aciSessionSchema.parse({ ...ACI_SESSION_FIXTURE, unexpected: true })).toThrow();
+  });
+});
+
+describe('aciSessionClaim', () => {
+  const asserted = { status: 'asserted', source: 'verifier_derived', reason: 'attested' };
+  const refuted = { status: 'refuted', source: 'verifier_derived', reason: 'one unattested' };
+
+  it('answers either accelerator claim name from either claim', () => {
+    for (const name of ['no_unattested_accelerators', 'gpu_attested']) {
+      expect(aciSessionClaim({ no_unattested_accelerators: asserted }, name)).toBe(asserted);
+      expect(aciSessionClaim({ gpu_attested: asserted }, name)).toBe(asserted);
+      expect(aciSessionClaim({ tee_attested: asserted }, name)).toBeUndefined();
+    }
+  });
+
+  it('prefers the new accelerator claim when a session carries both', () => {
+    const claims = { no_unattested_accelerators: refuted, gpu_attested: asserted };
+    expect(aciSessionClaim(claims, 'gpu_attested')).toBe(refuted);
+    expect(aciSessionClaim(claims, 'no_unattested_accelerators')).toBe(refuted);
+  });
+
+  it('answers every other claim name from its own claim only', () => {
+    expect(aciSessionClaim({ tee_attested: asserted }, 'tee_attested')).toBe(asserted);
+    expect(aciSessionClaim({ gpu_attested: asserted }, 'tee_attested')).toBeUndefined();
   });
 });
 
