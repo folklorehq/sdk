@@ -1802,6 +1802,41 @@ describe('AciSessionVerifier', () => {
     }
   });
 
+  it('answers an accelerator requirement from either claim name, the new one first', async () => {
+    const asserted = {
+      status: 'asserted' as const,
+      source: 'hardware_proven' as const,
+      reason: 'accelerators checked',
+    };
+    const refuted = { ...asserted, status: 'refuted' as const };
+    const candidates = (claims: Record<string, unknown>) => {
+      const session = withDerivedBindings({
+        ...SESSION,
+        claims: { ...SESSION.claims, ...claims },
+      }).session;
+      return ROLES.map((role) => candidate(role, { session }));
+    };
+
+    for (const required of ['no_unattested_accelerators', 'gpu_attested']) {
+      const verifier = createVerifier(
+        inferenceTrustPolicyV2Schema.parse({
+          ...POLICY,
+          requiredSessionClaims: [required, 'tee_attested'],
+        }),
+      );
+      for (const claimed of ['no_unattested_accelerators', 'gpu_attested']) {
+        const selected = await verifier.verifyAndSelect(input(candidates({ [claimed]: asserted })));
+        expect(Object.keys(selected).sort()).toEqual(['critique', 'embed', 'generate', 'judge']);
+      }
+      await expectCode(
+        verifier.verifyAndSelect(
+          input(candidates({ no_unattested_accelerators: refuted, gpu_attested: asserted })),
+        ),
+        'no_eligible_session',
+      );
+    }
+  });
+
   it('appraises upstream bindings independently from aggregator keyset pins', async () => {
     const verifier = createVerifier();
     const candidates = ROLES.map((role) => candidate(role));

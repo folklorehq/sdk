@@ -4,6 +4,7 @@ import { createHash, createPublicKey, verify as verifySignature } from 'node:cry
 import {
   aciEvidenceFreeSessionSchema,
   aciReceiptSchema,
+  aciSessionClaim,
   aciSessionSchema,
   type AciEvidenceFreeSession,
   type AciReceipt,
@@ -329,7 +330,7 @@ export class PublicAciSessionVerifier {
       throw new Error('public_aci_session_binding_invalid');
     }
     for (const claimName of policy.requiredSessionClaims) {
-      const claim = (session.claims as Record<string, unknown>)[claimName];
+      const claim = aciSessionClaim(session.claims, claimName);
       if (
         claim === undefined ||
         typeof claim !== 'object' ||

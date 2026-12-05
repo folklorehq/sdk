@@ -424,6 +424,46 @@ describe('PublicAciSessionVerifier', () => {
     });
   });
 
+  const acceleratorClaim = (status: 'asserted' | 'refuted') => ({
+    status,
+    source: 'hardware_proven',
+    reason: 'accelerators checked',
+  });
+  const requiring = (input: ReturnType<typeof setup>['input'], claim: string) => ({
+    ...input,
+    policy: { ...input.policy, requiredSessionClaims: ['tee_attested', claim] },
+  });
+
+  it.each([
+    ['no_unattested_accelerators', 'no_unattested_accelerators'],
+    ['no_unattested_accelerators', 'gpu_attested'],
+    ['gpu_attested', 'no_unattested_accelerators'],
+    ['gpu_attested', 'gpu_attested'],
+  ])('satisfies a required %s from a session claiming %s', async (required, claimed) => {
+    const { verifier, input } = setup({
+      claims: { ...makeSession().claims, [claimed]: acceleratorClaim('asserted') },
+    });
+    await expect(verifier.verify(requiring(input, required))).resolves.toMatchObject({
+      model: alias,
+    });
+  });
+
+  it.each(['no_unattested_accelerators', 'gpu_attested'])(
+    'judges a required %s by the new accelerator claim when a session carries both',
+    async (required) => {
+      const { verifier, input } = setup({
+        claims: {
+          ...makeSession().claims,
+          no_unattested_accelerators: acceleratorClaim('refuted'),
+          gpu_attested: acceleratorClaim('asserted'),
+        },
+      });
+      await expect(refusal(verifier.verify(requiring(input, required)))).resolves.toBe(
+        'public_aci_session_claim_policy_failed',
+      );
+    },
+  );
+
   const failed = { result: 'failed', required: false, reason: 'quote rejected' };
 
   it.each<[string, readonly UpstreamOverride[], string]>([

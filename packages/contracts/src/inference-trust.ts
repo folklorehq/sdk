@@ -347,6 +347,7 @@ const aciNullableStringSchema = aciStringSchema.nullable();
 const aciPositiveIntegerSchema = z.number().int().safe().positive();
 const aciClaimNameSchema = z.enum([
   'tee_attested',
+  'no_unattested_accelerators',
   'gpu_attested',
   'tcb_up_to_date',
   'os_known_good',
@@ -589,6 +590,7 @@ const aciClaimSchema = z.union([
 export const aciSessionClaimsSchema = z
   .object({
     tee_attested: aciClaimSchema.optional(),
+    no_unattested_accelerators: aciClaimSchema.optional(),
     gpu_attested: aciClaimSchema.optional(),
     tcb_up_to_date: aciClaimSchema.optional(),
     os_known_good: aciClaimSchema.optional(),
@@ -597,6 +599,17 @@ export const aciSessionClaimsSchema = z
     extra: aciLegacyBoundedJsonObjectSchema.optional(),
   })
   .catchall(aciBoundedJsonValueSchema);
+
+/**
+ * The session claim that answers a policy's required claim `name`. `no_unattested_accelerators`
+ * is `gpu_attested` renamed, so either name is answered by either claim, the new one first.
+ */
+export function aciSessionClaim(claims: Readonly<Record<string, unknown>>, name: string): unknown {
+  if (name === 'no_unattested_accelerators' || name === 'gpu_attested') {
+    return claims['no_unattested_accelerators'] ?? claims['gpu_attested'];
+  }
+  return claims[name];
+}
 
 const aciKnownChannelBindingTypes: ReadonlySet<string> = new Set([
   'tls_spki_sha256',
